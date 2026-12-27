@@ -203,18 +203,7 @@ function loop(now){
  if(now-last<15)return;last=now;t++;
  ({court,run,shoot,bday:party})[mode]();
 }
-const OPEN=new Date("2027-01-01T00:00:00+05:30").getTime(); // 31 Dec raat 12 baje (IST)
-function lock(){
- const left=Math.ceil((OPEN-Date.now())/1000);
- if(left<=0)return start();
- const p=n=>String(n).padStart(2,"0"),d=Math.floor(left/86400);
- mode="court";judge=false;mood="normal";
- $("who").textContent="🔒 Court abhi band hai";
- $("txt").textContent=(d?d+" din ":"")+p(Math.floor(left/3600)%24)+":"+p(Math.floor(left/60)%60)+":"+p(left%60)+"\nSabr karo, 31 Dec raat 12 baje khulega. ⏳";
- $("txt").style.whiteSpace="pre-line";
- setTimeout(lock,250);
-}
-lock();requestAnimationFrame(loop);
+start();requestAnimationFrame(loop);
 </script>
 </body>
 </html>
