@@ -34,7 +34,7 @@ function emo(e,x,y,s){c.font=s+"px serif";c.textAlign="center";c.textBaseline="m
 let talking=false,prev="",pop=0;
 function vidhi(x,y,s,m){
  if(m!=prev){prev=m;pop=t}
- const sad=m=="sad"||m=="cry",happy=m=="laugh"||m=="cry",run=mode=="run";
+ const sad=m=="sad"||m=="cry",happy=m=="laugh"||m=="cry",run=false;
  const a=Math.max(0,1-(t-pop)/24),j=Math.sin(a*12)*a*.08; // mood badalte hi squash-stretch
  const hop=m=="laugh"&&mode=="court"?Math.abs(Math.sin(t/9))*9:0;
  const br=Math.sin(t/22)*2,sway=Math.sin(t/16)*(sad?2:5),blink=t%150<7;
@@ -73,7 +73,7 @@ function vidhi(x,y,s,m){
  else if(happy){c.fillStyle="#7c2944";c.beginPath();c.arc(0,29,17,0,Math.PI);c.fill()}
  else line("#7c2944",4,()=>sad?c.arc(0,45,13,3.8,5.6):c.arc(0,23,15,.5,2.6));
  oval(sway/3,78,6,6,"#ffcf4a");c.restore();
- if(mode!="run"&&mode!="shoot"&&happy)for(let i=0;i<4;i++){const f=(t+i*35)%140;
+ if(mode!="shoot"&&happy)for(let i=0;i<4;i++){const f=(t+i*35)%140;
   emo(m=="cry"?"🤍":"✨",x+(i%2?1:-1)*(95+i*12)*s,y+60*s-f*s,16)}
 }
 
@@ -102,36 +102,35 @@ const start=()=>{bits=[];say("Vidhi","Hello frands! Miss Support ka case hai. Pa
 const judge1=()=>say("Judge","Order order! Rasode mein kaun tha? Chhodo… Vidhi, tum par ilzaam hai ki tum bina fees liye sabko support deti ho. Ye kya behaviour hai?","normal",[
  ["Vidhi: Just looking like a wow 💅",()=>pick("Aura +1000. Par itni khushi? Pehle game khelo.","laugh")],
  ["Vidhi: Ye sab doglapan hai! 😤",()=>pick("Shark Tank court mein nahi chalega. Chhoti bacchi ho kya? Game khelo!","shock")]]);
-const pick=(line,m)=>say("Judge",line,m,[["🍄 Mario run: 3 star pakdo",()=>play("run")],["🎯 Tension shooter: 10 udao",()=>play("shoot")]]);
+const pick=(line,m)=>say("Judge",line,m,[["🃏 Memory match: 4 jode milao",()=>play("memory")],["🎯 Tension shooter: 10 udao",()=>play("shoot")]]);
 
 function play(k){
- clearInterval(typer);talking=false;mode=k;g={x:180,y:250,vy:0,items:[],n:0,life:3,f:0};
- $("who").textContent=k=="run"?"Jaldi the late!":"Bhaukaal mode";
- $("txt").textContent=k=="run"?"Screen tap karke koodo. 3 ⭐ pakdo, laal dabbon se bacho.":"Ungli se Vidhi ko idhar-udhar karo. Goli apne aap chalegi. 10 tension udao.";
+ clearInterval(typer);$("txt").onclick=null;talking=false;mode=k;g={x:180,items:[],n:0,life:k=="memory"?5:3,f:0,open:[],wait:0,cards:[..."☕☕🍰🍰📲📲🎧🎧"].sort(()=>Math.random()-.5).map(e=>({e}))};
+ $("who").textContent=k=="memory"?"Dimaag lagao!":"Bhaukaal mode";
+ $("txt").textContent=k=="memory"?"Card tap karke jode milao. 5 galtiyan allowed hain.":"Ungli se Vidhi ko idhar-udhar karo. Goli apne aap chalegi. 10 tension udao.";
  $("btns").innerHTML="";
 }
-$("cv").onpointerdown=e=>{if(mode=="run"&&g.y>=250)g.vy=-10.5;move(e)};
+$("cv").onpointerdown=e=>{move(e);if(mode!="memory"||g.wait)return;
+ const r=$("cv").getBoundingClientRect(),x=(e.clientX-r.left)*360/r.width,y=(e.clientY-r.top)*300/r.height;
+ const q=g.cards.find((q,i)=>x>=cx(i)&&x<=cx(i)+72&&y>=cy(i)&&y<=cy(i)+100);
+ if(!q||q.up)return;q.up=true;g.open.push(q);
+ if(g.open.length<2)return;
+ if(g.open[0].e==q.e){g.n++;g.open=[];if(g.n==4)g.wait=40}else{g.life--;g.wait=45}};
+const cx=i=>18+i%4*84,cy=i=>55+(i>3?115:0);
 $("cv").onpointermove=e=>move(e);
 function move(e){if(mode!="shoot")return;const r=$("cv").getBoundingClientRect();g.x=Math.max(25,Math.min(335,(e.clientX-r.left)*360/r.width))}
-onkeydown=e=>{if(e.code=="Space"&&mode=="run"){e.preventDefault();if(g.y>=250)g.vy=-10.5}
- if(mode=="shoot"){if(e.code=="ArrowLeft")g.x=Math.max(25,g.x-25);if(e.code=="ArrowRight")g.x=Math.min(335,g.x+25)}};
+onkeydown=e=>{if(mode=="shoot"){if(e.code=="ArrowLeft")g.x=Math.max(25,g.x-25);if(e.code=="ArrowRight")g.x=Math.min(335,g.x+25)}};
 
 function hud(goal){c.fillStyle="#241a3a";c.font="bold 18px sans-serif";c.textAlign="left";c.textBaseline="top";
  c.fillText("❤️".repeat(Math.max(0,g.life)),10,10);c.fillText(g.n+"/"+goal,310,10)}
 
-function run(){
- box(0,0,360,300,"#8fd8ff");
- for(let i=0;i<3;i++){const x=(i*150-t%450+450)%450-40;oval(x,70,35,16,"#fff");oval(x+25,62,25,18,"#fff")}
- box(0,250,360,50,"#c9703d");box(0,250,360,10,"#55c45a");
- g.f++;g.vy+=.5;g.y=Math.min(250,g.y+g.vy);
- if(g.f%70==1)g.items.push({x:390,star:g.f%140!=1});
- for(const o of g.items){o.x-=3.5;
-  if(o.star){emo("⭐",o.x,155,30);if(!o.hit&&Math.abs(o.x-70)<26&&g.y<225){o.hit=1;o.x=-99;g.n++}}
-  else{box(o.x-13,222,26,28,"#e53950");box(o.x-13,222,26,6,"#ff8a96");
-   if(!o.hit&&Math.abs(o.x-70)<28&&g.y>228){o.hit=1;g.life--}}}
- g.items=g.items.filter(o=>o.x>-30);
- vidhi(70,g.y-48,.34,g.vy<0?"laugh":"normal");hud(3);
- if(g.n>=3)result(true,0);else if(g.life<=0)result(false,0);
+function memory(){
+ box(0,0,360,300,"#4a3275");
+ g.cards.forEach((q,i)=>{box(cx(i),cy(i),72,100,q.up?"#fff6e8":"#ffcf4a");c.fillStyle="#241a3a";emo(q.up?q.e:"?",cx(i)+36,cy(i)+52,36)});
+ hud(4);
+ if(g.wait&&--g.wait==0){
+  if(g.n==4)result(true,0);else if(g.life<=0)result(false,0);
+  else{g.open.forEach(q=>q.up=false);g.open=[]}}
 }
 
 function shoot(){
@@ -152,16 +151,16 @@ function shoot(){
 
 // [sawaal, option1, option2, dil wala message, saza, birthday wish]
 const E=[
- // Mario jeeta
- ["Jhukega nahi saala! 3 star pakad liye. Sawaal: dost ka 2 baje 'sun na' aaye toh?",
+ // Memory jeeta
+ ["Jhukega nahi saala! Saare jode mil gaye. Sawaal: dost ka 2 baje 'sun na' aaye toh?",
   "Bol, kya hua? 👀","Kal baat karein… jk bol 😴",
   "Dekh raha hai Binod? Ye wahi hai jo 'main hoon na' bolti nahi, nibhaati hai. Miss Support, aaj thoda support humse bhi le lo. 🤍",
   "Saza: aaj tumhara har nakhra approve. How's the josh?",
   "Aura +10000. Jitna saath tum deti ho, utna tumhe bhi mile. ✨"],
- // Mario haara
- ["Moye moye ho gaya! Dabba jeet gaya. Sawaal: apna mood off ho toh?",
+ // Memory haara
+ ["Moye moye ho gaya! Cards jeet gaye. Sawaal: apna mood off ho toh?",
   "All is well bol deti hoon 🙂","Kisi apne ko bata deti hoon 📞",
-  "Game mein gir gayi, koi scene nahi. Jo sabko uthne mein help karti hai, uske liye bhi ek haath hamesha ready hai. Bas 'aayein?' mat bolna. 🫶",
+  "Game haar gayi, koi scene nahi. Jo sabko uthne mein help karti hai, uske liye bhi ek haath hamesha ready hai. Bas 'aayein?' mat bolna. 🫶",
   "Saza: agli baar mood off ho toh 'I'm fine' bolna mana hai.",
   "Is saal tension ka moye moye ho, aur tumhari sirf pawri. 🥳"],
  // Shooter jeeta
@@ -201,7 +200,7 @@ let last=0;
 function loop(now){
  requestAnimationFrame(loop);
  if(now-last<15)return;last=now;t++;
- ({court,run,shoot,bday:party})[mode]();
+ ({court,memory,shoot,bday:party})[mode]();
 }
 start();requestAnimationFrame(loop);
 </script>
