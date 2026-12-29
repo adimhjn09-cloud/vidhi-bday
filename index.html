@@ -2,207 +2,284 @@
 <html lang="hi">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Vidhi</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Raat 3:07</title>
+<meta name="claude:search" content="A Hinglish detective and courtroom game where advocate Vidhi walks between her office, a haveli crime scene and court, collects clues and argues a fictional murder case.">
 <style>
+:root{color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 *{box-sizing:border-box;margin:0}
-body{min-height:100vh;display:grid;place-items:center;padding:8px;background:#241a3a;color:#fff6e8;font:16px/1.5 "Trebuchet MS",system-ui,sans-serif}
-main{width:min(440px,100%);background:#35265a;border:4px solid #ffcf4a;border-radius:18px;overflow:hidden}
-canvas{display:block;width:100%;touch-action:none}
-#who{color:#ffcf4a;font-weight:bold;padding:10px 14px 0}
-#txt{padding:2px 14px 10px;min-height:100px}
-#btns{display:grid;gap:8px;padding:0 12px 14px;min-height:112px;align-content:start}
-button{font:bold 15px inherit;font-family:inherit;padding:12px;border:0;border-radius:12px;background:#ff6f7d;color:#241a3a;box-shadow:0 4px 0 #a83a5b}
-button+button{background:#5fe0c5;box-shadow:0 4px 0 #23897c}
-button:active{transform:translateY(3px)}
+body{background:#100e14;color:#eee6da;font:16px/1.5 Georgia,serif;min-height:100vh}
+main{max-width:440px;margin:auto;padding:10px}
+header{display:flex;justify-content:space-between;color:#d6ad55;font-size:14px;margin-bottom:6px}
+canvas{display:block;width:100%;border-radius:12px;touch-action:none}
+#who{color:#d6ad55;font-weight:bold;margin-top:10px}
+#txt{min-height:52px;white-space:pre-line}
+button{display:block;width:100%;margin-top:8px;padding:12px;font:inherit;color:inherit;text-align:left;background:#221d2b;border:1px solid #514562;border-radius:10px}
+html,body{height:100%}
+body{min-height:0;overflow:hidden}
+main{height:100%;display:flex;flex-direction:column;padding:8px}
+header{flex:none;gap:8px}
+canvas{flex:none;margin:0 auto;width:100%;max-width:calc(48vh * 1.2);max-width:calc(48dvh * 1.2);height:auto}
+#say{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;margin-top:10px;padding:0 12px 12px;background:#19151f;border:1px solid #3b3148;border-radius:12px}
+#say>*{flex:none}
+#btns{margin-top:auto;padding-top:8px}
+#txt{font-size:18px!important;line-height:1.6}
+header{padding:8px 4px 4px}
+#txt{min-height:0;font-size:16px}
+button{min-height:46px;touch-action:manipulation}
+@media (orientation:landscape) and (max-height:600px){
+main{max-width:none;display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto 1fr;column-gap:10px}
+header{grid-column:1/-1}
+canvas{width:min(56vw,calc((100dvh - 48px) * 1.2));max-width:none;height:auto}}
 </style>
 </head>
 <body>
 <main>
+<header><span id="ch"></span><span id="hp"></span></header>
 <canvas id="cv" width="360" height="300"></canvas>
-<div id="who"></div><div id="txt"></div><div id="btns"></div>
+<div id="say"><div id="who"></div><div id="txt" aria-live="polite"></div><div id="btns"></div></div>
 </main>
 <script>
 const $=i=>document.getElementById(i),c=$("cv").getContext("2d");
-let mode="court",mood="normal",judge=false,t=0,g={},typer,bits=[];
-
-function oval(x,y,rx,ry,col){c.fillStyle=col;c.beginPath();c.ellipse(x,y,rx,ry,0,0,7);c.fill()}
-function box(x,y,w,h,col){c.fillStyle=col;c.fillRect(x,y,w,h)}
-function line(col,w,f){c.strokeStyle=col;c.lineWidth=w;c.lineCap="round";c.beginPath();f();c.stroke()}
-function emo(e,x,y,s){c.font=s+"px serif";c.textAlign="center";c.textBaseline="middle";c.fillText(e,x,y)}
-
-let talking=false,prev="",pop=0;
-function vidhi(x,y,s,m){
- if(m!=prev){prev=m;pop=t}
- const sad=m=="sad"||m=="cry",happy=m=="laugh"||m=="cry",run=false;
- const a=Math.max(0,1-(t-pop)/24),j=Math.sin(a*12)*a*.08; // mood badalte hi squash-stretch
- const hop=m=="laugh"&&mode=="court"?Math.abs(Math.sin(t/9))*9:0;
- const br=Math.sin(t/22)*2,sway=Math.sin(t/16)*(sad?2:5),blink=t%150<7;
- c.save();c.translate(x,y-hop-(run?14:0));c.scale(s*(1+j),s*(1-j));
- if(run){const air=g.y<250,w=air?18:Math.sin(t/4)*26;
-  line("#4b2a55",17,()=>{c.moveTo(-16,125);c.lineTo(-16+w,air?156:178-Math.max(0,w)/2);c.moveTo(16,125);c.lineTo(16-w,air?150:178-Math.max(0,-w)/2)})}
- for(const d of[-1,1]){
-  let hx=d*68,hy=122+Math.sin(t/22+d)*4;
-  if(run){hx=d*70;hy=95+Math.sin(t/4)*d*30}
-  else if(m=="shock"){hx=d*88;hy=28+Math.sin(t*1.3)*3}
-  else if(m=="cry"){hx=d*30;hy=62+br}
-  else if(m=="laugh"){hx=d*88+Math.sin(t/5)*9;hy=38+Math.cos(t/5)*d*8}
-  else if(talking&&d>0){hx=82+Math.sin(t/8)*8;hy=72+Math.cos(t/8)*10}
-  const arm=()=>{line("#e8604f",18,()=>{c.moveTo(d*42,72);c.quadraticCurveTo(d*78,100,hx,hy)});oval(hx,hy,11,11,"#f2bb94")};
-  if(d<0)g.front=arm;else g.front2=arm;
- }
- oval(0,95+br/2,62,48+br/2,"#ff7a68");box(-18,48,36,60,"#9aa0ad");
- g.front();g.front2();
- c.translate(0,br);c.rotate(Math.sin(t/38)*.04+(sad?.06:0));
- oval(sway/2,-68,30,28,"#3a2030");oval(0,-8,68,66,"#3a2030");
- oval(0,4,55,56,"#f2bb94");oval(-16,-42,48,22,"#3a2030");
- line("#3a2030",7,()=>{c.moveTo(-52,-22);c.quadraticCurveTo(-68,10,-55+sway,42);c.moveTo(52,-22);c.quadraticCurveTo(68,10,55+sway,42)});
- for(const d of[-23,23]){
-  if(m=="laugh")line("#3a2030",4,()=>c.arc(d,4,8,3.5,5.9));
-  else if(blink)line("#3a2030",4,()=>{c.moveTo(d-7,1);c.lineTo(d+7,1)});
-  else{const r=m=="shock"?9:6,look=Math.sin(t/47)*2;oval(d+look,0,r,r+(sad?2:0),"#241a3a");oval(d+look+2,-2,2.5,2.5,"#fff")}
-  line("#6b3a3a",3,()=>c.arc(d,0,18,0,7));
-  const lift=m=="shock"?7:talking?Math.abs(Math.sin(t/11))*3:0;
-  line("#3a2030",3,()=>{c.moveTo(d-10,(sad&&d>0?-28:-22)-lift);c.lineTo(d+10,(sad&&d<0?-28:-22)-lift)});
-  oval(d*1.5,22,9+(happy?Math.sin(t/10):0),5,"#f08a8a");
-  if(m=="cry"){const f=(t+(d>0?20:0))%40;oval(d*1.2,22+f*.9,4,7,"#6fd3ff")}
- }
- line("#6b3a3a",3,()=>{c.moveTo(-5,0);c.lineTo(5,0)});
- if(talking&&t%12<6)oval(0,32,10,happy?12:8,"#7c2944");
- else if(m=="shock")oval(0,35,9,12,"#7c2944");
- else if(happy){c.fillStyle="#7c2944";c.beginPath();c.arc(0,29,17,0,Math.PI);c.fill()}
- else line("#7c2944",4,()=>sad?c.arc(0,45,13,3.8,5.6):c.arc(0,23,15,.5,2.6));
- oval(sway/3,78,6,6,"#ffcf4a");c.restore();
- if(mode!="shoot"&&happy)for(let i=0;i<4;i++){const f=(t+i*35)%140;
-  emo(m=="cry"?"🤍":"✨",x+(i%2?1:-1)*(95+i*12)*s,y+60*s-f*s,16)}
+let t=0,scene="office",actors=[],spots=[],me,trust=3,slips=0,links=[],flyAt=0,gavel=0;
+const R=(x,y,w,h,f)=>{c.beginPath();const r=w>300?0:Math.min(5,w/3,h/3);c.roundRect?c.roundRect(x,y,w,h,r):c.rect(x,y,w,h);c.fillStyle=f;c.fill();
+ if(w>10&&h>10){const g=c.createLinearGradient(x,y,x,y+h);g.addColorStop(0,"#ffffff18");g.addColorStop(1,"#00000050");c.fillStyle=g;c.fill()}};
+const E=(x,y,a,b,f)=>{c.fillStyle=f;c.beginPath();c.ellipse(x,y,a,b,0,0,7);c.fill()};
+const L=(d,col,w)=>{c.strokeStyle=col;c.lineWidth=w;c.lineCap="round";c.stroke(new Path2D(d))};
+const F=(d,col)=>{c.fillStyle=col;c.fill(new Path2D(d))};
+const T=(s,x,y,f="#eee6da",z=12)=>{c.fillStyle=f;c.font="bold "+z+"px monospace";c.textAlign="center";c.fillText(s,x,y)};
+const O=(x,y,r,f)=>{c.fillStyle=f;c.beginPath();c.arc(x,y,r,0,7);c.fill()};
+const P={
+ Vidhi:{coat:"#111118",hair:"#1d1018",long:1,band:1,specs:1},
+ "Sinha Sir":{coat:"#111118",hair:"#bbb",band:1,specs:1},
+ "Munshi ji":{coat:"#d9d2c0",hair:"#666",specs:1},
+ "Inspector Yadav":{coat:"#9a8452",hair:"#111",cap:"#7a6538"},
+ "APP Tripathi":{coat:"#1c1c26",hair:"#222",band:1},
+ Judge:{coat:"#0a0a0d",hair:"#ddd",band:1,specs:1},
+ Meera:{coat:"#d9d5d0",hair:"#20141a",long:1},
+ Kamla:{coat:"#5d6b4a",hair:"#999",long:1}
+};
+function person(n,x,y,s,walk,talk){
+ const p=P[n],f=walk?Math.sin(t/9)*4:0,b=Math.sin(t/32+x)*.6,skin="#dca782";
+ c.save();c.translate(x,y);c.scale(s,s);E(0,21,12,3,"#0006");
+ L(`M-4 9L${-4-f} 19M4 9L${4+f} 19`,"#26222c",4.5);E(-4-f,20,3.5,2,"#0c0a0e");E(4+f,20,3.5,2,"#0c0a0e");
+ if(walk)for(let i=0;i<3;i++){const k=(t+i*8)%24;E(-9-k/3,21-k/8,2+k/10,1.5,`rgba(210,200,180,${.3-k/90})`)}
+ c.translate(0,b);
+ if(p.long)F("M-9-18Q-13 0-9 3L9 3Q13 0 9-18Z",p.hair);
+ F("M-7-7Q0-10 7-7L11 12Q0 15-11 12Z",p.coat);L("M-7-7Q0-10 7-7","#ffffff30",1);
+ const up=talk?Math.sin(t/14)*3-3:0;
+ L(`M-7-4Q-13 2 ${-11+f/2} 8M7-4Q13 2 ${11-f/2} ${8+up}`,p.coat,4.5);E(-11+f/2,9,2.3,2.3,skin);E(11-f/2,9+up,2.3,2.3,skin);
+ if(p.band){F("M-4-8L0-4L4-8Z","#fff");F("M-2.5-5L-.5-5L-1.5 4ZM.5-5L2.5-5L1.5 4Z","#fff")}
+ E(-8,-15,1.6,2.2,skin);E(8,-15,1.6,2.2,skin);E(0,-16,8,8.5,skin);F("M3-23Q10-16 5-9Q8-16 3-23Z","#0000001c");
+ L("M0-15L-.8-12.5L.6-12.3","#a96f50",.6);
+ F("M-8.5-16Q-10-27 0-26Q10-27 8.5-16Q5-23-1-21Q-6-20-8.5-16Z",p.hair);
+ if(p.cap){F("M-9-21Q0-32 9-21Z",p.cap);L("M-9-21L10-21","#4d4024",2);E(0,-24,1.6,1.6,"#e8c56a")}
+ const h=t%190<7?.3:1.4;E(-3,-15,1.1,h,"#1a1014");E(3,-15,1.1,h,"#1a1014");
+ L(talk?"M-5-19L-1.5-18M1.5-18L5-19":"M-5-18L-1.5-18.5M1.5-18.5L5-18",p.hair,.8);
+ if(p.specs)L("M-6-15a3 3 0 1 0 6 0a3 3 0 1 0-6 0M0-15a3 3 0 1 0 6 0a3 3 0 1 0-6 0M-6-16L-8-17M6-16L8-17","#2a2024",.7);
+ E(-5,-12,1.5,1,"#d9707055");E(5,-12,1.5,1,"#d9707055");
+ L("M-2-8V-6",skin,4);
+ if(n=="Meera"){E(0,-19.5,1,1,"#c01830");F("M-9-22Q-15-2-6 12L-9 12Q-18-6-9-22Z","#b9b3ac")}
+ if(n=="Kamla")F("M-9-20Q0-31 9-20L12 8L7-18Q0-24-9-20Z","#7a3b3b");
+ if(n=="Inspector Yadav"||n=="Munshi ji")F("M-4-11.5Q0-14 4-11.5Q0-12.5-4-11.5Z","#2a1a14");
+ if(n=="Inspector Yadav"){R(-11,3,22,3,"#3a2a14");E(-5,-3,1.5,1.5,"#e8c56a")}
+ if(n=="Judge")for(let i=0;i<5;i++){E(-9,-19+i*4,2.6,2.6,"#eee");E(9,-19+i*4,2.6,2.6,"#eee")}
+ if(talk&&t%20<10)E(0,-10.5,1.8,1.6,"#7a2c3a");else L("M-2-11Q0-9.5 2-11","#7a2c3a",.8);
+ c.restore();
 }
-
-function court(){
- box(0,0,360,300,"#6b3f5e");
- for(let x=25;x<360;x+=120){box(x,30,70,110,"#9fd8ff");oval(x+35,30,35,18,"#9fd8ff")}
- box(0,220,360,80,"#8a5234");box(0,215,360,10,"#ffcf4a");
- if(judge){oval(180,120,68,60,"#eee");oval(180,135,45,48,"#d9a07a");
-  oval(163,128,5,5,"#222");oval(197,128,5,5,"#222");box(155,158,50,7,"#555");
-  box(120,180,120,70,"#222");emo("🔨",275,190+Math.sin(t/8)*8,50)}
- else vidhi(180,140+Math.sin(t/20)*3,1.05,mood);
+const PL={office:[65,235,"Chamber"],haveli:[180,75,"Haveli"],court:[295,235,"High Court"]};
+function building(k){
+ const [x,y,n]=PL[k];
+ if(k=="court"){R(x-40,y-42,80,42,"#b9553f");O(x,y-45,16,"#e6ddd0");for(let i=-30;i<=24;i+=18)R(x+i,y-32,7,32,"#f1e8da")}
+ else if(k=="office"){R(x-32,y-38,64,38,"#6d7f8c");R(x-36,y-46,72,9,"#3d4a55");R(x-22,y-28,16,14,"#ffdc7a");R(x+6,y-22,15,22,"#38261d")}
+ else{R(x-44,y-34,88,34,"#2b2233");R(x-22,y-56,44,24,"#2b2233");R(x-6,y-18,12,18,"#000");R(x-32,y-24,10,12,t%200<170?"#d99a2b":"#3a1a1a");R(x+22,y-24,10,12,"#1a1020")}
+ T(n,x,y+16);
 }
-
-function say(who,text,m,opts){
- mode="court";mood=m;judge=who=="Judge";
- $("who").textContent=who;$("btns").innerHTML="";
- const a=Array.from(text);let i=0;clearInterval(typer);
- talking=who=="Vidhi";
- const done=()=>{talking=false;clearInterval(typer);$("txt").textContent=text;$("btns").innerHTML="";
-  opts.forEach(([l,f])=>{const b=document.createElement("button");b.textContent=l;b.onclick=f;$("btns").append(b)})};
- typer=setInterval(()=>{$("txt").textContent=a.slice(0,++i).join("");if(i>=a.length)done()},24);
- $("txt").onclick=done;
+let zoom="",cut=-99,cutName="",fx=null;
+function view(k,label){cut=t;cutName=label;tone(150,.4,"triangle");scene=k;zoom="";actors=[];me={x:45,y:225,tx:45,ty:225,s:2.1,at:"haveli"};$("ch").textContent=label}
+const tape=y=>{c.save();c.translate(180,y);c.rotate(-.04);R(-200,-7,400,14,"#e8c230");T("POLICE • DO NOT CROSS • POLICE",0,4,"#111",11);c.restore()};
+async function birthday(){
+ $("ch").textContent="Aakhri file";
+ await paper(["FINAL ORDER","Case: Vidhi ka janamdin","Saboot: ek mehnati, sachchi dost","Gawah: har wo insaan","jiski tumne baat suni.","Faisla: aaj sirf khushi.","Adjournment: NAHI milega. 🎂"],"Faisla sunao 🔨");
+ scene="bday";actors=[["Sinha Sir",48,205],["Munshi ji",312,205],["Meera",100,190]];me={x:255,y:190,tx:255,ty:190,s:2.3,at:"office"};$("ch").textContent="🎉";
+ [523,659,784,1047,784,1047].forEach((f,i)=>setTimeout(()=>tone(f,.35,"triangle"),i*260));
+ panel("Sab milkar","Happy Birthday, Vidhi! 🎂\n\nTum har file dhyan se padhti ho, to ye wali bhi dil se banayi gayi hai.\nIs saal tumhari bahas mazboot ho, tareekh kam mile, aur khushi pe koi stay na lage. 🤍\n\nYe game tumhara birthday gift hai.",[["🔁 Case dobara khelo",start]]);
 }
-
-const start=()=>{bits=[];say("Vidhi","Hello frands! Miss Support ka case hai. Pawri baad mein, pehle drama. 🎬","normal",[["▶ Case shuru karo",judge1]])};
-const judge1=()=>say("Judge","Order order! Rasode mein kaun tha? Chhodo… Vidhi, tum par ilzaam hai ki tum bina fees liye sabko support deti ho. Ye kya behaviour hai?","normal",[
- ["Vidhi: Just looking like a wow 💅",()=>pick("Aura +1000. Par itni khushi? Pehle game khelo.","laugh")],
- ["Vidhi: Ye sab doglapan hai! 😤",()=>pick("Shark Tank court mein nahi chalega. Chhoti bacchi ho kya? Game khelo!","shock")]]);
-const pick=(line,m)=>say("Judge",line,m,[["🃏 Memory match: 4 jode milao",()=>play("memory")],["🎯 Tension shooter: 10 udao",()=>play("shoot")]]);
-
-function play(k){
- clearInterval(typer);$("txt").onclick=null;talking=false;mode=k;g={x:180,items:[],n:0,life:k=="memory"?5:3,f:0,open:[],wait:0,cards:[..."☕☕🍰🍰📲📲🎧🎧"].sort(()=>Math.random()-.5).map(e=>({e}))};
- $("who").textContent=k=="memory"?"Dimaag lagao!":"Bhaukaal mode";
- $("txt").textContent=k=="memory"?"Card tap karke jode milao. 5 galtiyan allowed hain.":"Ungli se Vidhi ko idhar-udhar karo. Goli apne aap chalegi. 10 tension udao.";
- $("btns").innerHTML="";
+const bg={
+ bday(){R(0,0,360,300,"#2b1a3a");R(0,235,360,65,"#3d2720");
+  for(let i=0;i<60;i++)R((i*67+Math.sin((t+i*9)/25)*14+360)%360,(i*41+t*(.5+i%3*.25))%300,5,8,["#ffcf4a","#ff6f7d","#5fe0c5","#fff"][i%4]);
+  T("HAPPY BIRTHDAY",180,45,"#ffd36b",26);T("Adv. Vidhi ✨",180,75,"#fff",18);
+  R(130,250,100,35,"#ff9fb0");R(130,250,100,9,"#fff6e8");for(let x=150;x<=210;x+=30){R(x-2,234,4,16,"#5fe0c5");E(x,229+Math.sin(t/8+x),3,6,"#ffcf4a")}},
+ study(){R(0,0,360,300,"#4a3326");for(let y=0;y<300;y+=25)L(`M0 ${y}H360`,"#0003",1);
+  E(180,215,120,55,"#5c1f2a");L("M150 205q10-25 30-8q35-5 50 15l30 25M180 197l-35-5M205 220l-15 35M168 190a11 11 0 1 0 1 0","#eee",2.5);
+  R(25,40,75,90,"#101a30");for(let x=40;x<100;x+=18)L(`M${x} 40V130`,"#555",3);
+  R(150,35,60,125,"#2b1a12");L("M180 135Q120 100 62 60","#eee8d0",1);E(180,135,6,6,"#c9a24b");
+  E(295,70,32,32,"#e8dcc0");L("M295 70H315M295 70L307 88","#400",3);T("3:07",295,120);R(265,160,70,40,"#2a1a10");R(275,150,30,12,"#eee");tape(285)},
+ kitchen(){R(0,0,360,300,"#55605a");for(let x=0;x<360;x+=30)for(let y=0;y<180;y+=30)R(x+1,y+1,28,28,"#66736b");R(0,210,360,90,"#3a2a22");R(0,205,360,12,"#8a6a4a");
+  R(40,165,80,40,"#333");for(let i=0;i<3;i++)E(80+i*9-9,160-Math.abs(Math.sin(t/8+i))*8,4,9,"#ff9a3c");E(80,145,28,14,"#999");
+  for(let i=0;i<4;i++)R(150+i*32,70,22,34,"#b07a3a");L("M145 106H285","#2a1a10",6);
+  F("M255 175H285L280 215H260Z","#cfe0e455");R(261,200,18,13,"#eee6d0");R(300,185,30,20,"#d8c99a");T("Rx",315,199,"#400")},
+ angan(){R(0,0,360,300,"#565058");for(let x=0;x<360;x+=45)for(let y=0;y<300;y+=45)R(x+1,y+1,43,43,(x+y)%90?"#625b63":"#5a545d");
+  R(150,90,60,55,"#8a4a30");for(let i=0;i<7;i++)E(160+i*7,80-i%3*10,9,13,"#2f6b3f");E(180,125,6,4,"#ffb13b");
+  [[300,70],[270,110],[240,150],[205,185],[170,215],[140,240],[115,260]].forEach(([x,y],i)=>{E(x+(i%2)*14,y,6,10,"#9fc8d8aa");for(let k=0;k<4;k++)E(x+(i%2)*14-5+k*3.5,y-13,1.8,1.8,"#9fc8d8aa")});T("Kamla ki kothri ←",75,292);T("Study →",320,40)},
+ upper(){R(0,0,360,300,"#241c22");R(0,225,360,75,"#2f241e");for(let x=0;x<360;x+=40)L(`M${x} 225L${x*1.6-108} 300`,"#0006",2);
+  E(70,120,55,75,"#0009");L("M0 0L70 55M0 30L60 40M30 0L45 50M0 55Q45 45 55 0","#fff3",1);
+  R(140,50,80,175,"#3a241a");for(let i=0;i<5;i++)L(`M${160+i*10} ${80+i*4}l${i%2?6:-5} 55`,"#d8c99a",1.5);R(196,140,12,16,"#777");
+  R(265,45,60,80,"#8a6a2c");R(270,50,50,70,"#cdbfa8");E(295,76,12,13,"#2a1a20");E(295,78,8,9,"#d9a57c");F("M278 118Q295 80 312 118Z","#7a3a5a");
+  L("M250 215q30 20 60 0M258 215V195H302V215","#6a4a30",5)},
+ file(){R(0,0,360,300,"#3a2a22");const k=Math.min(1,(t-born)/25);c.save();c.translate(0,(1-k)*300);R(30,12,300,276,"#f1e6c8");
+  let n=Math.max(0,(t-born-25)/3)|0;lines.forEach((l,i)=>{const q=l.slice(0,n);n=Math.max(0,n-l.length);T(q,180,42+i*26,i?"#2b2118":"#8a1424",i?12:15)});c.restore()},
+ map(){R(0,0,360,300,"#243528");
+  c.fillStyle="#1f4a63";c.beginPath();c.moveTo(0,0);c.lineTo(360,0);c.lineTo(360,28);for(let x=360;x>=0;x-=30)c.lineTo(x,28+Math.sin(x/30+t/20)*4);c.fill();T("Ganga",320,18,"#9cc");
+  c.strokeStyle="#e8c56a";c.lineWidth=3;c.setLineDash([2,9]);c.lineCap="round";c.lineDashOffset=-t/3;
+  c.beginPath();c.moveTo(65,252);c.lineTo(295,252);c.lineTo(180,95);c.closePath();c.stroke();c.setLineDash([]);
+  Object.keys(PL).forEach(building)},
+ office(){R(0,0,360,300,"#4b3b32");R(0,210,360,90,"#35261f");R(30,30,90,80,"#1b2a44");O(95,52,9,"#eee8c8");
+  for(let i=0;i<14;i++)R(220+i*9,45+i%3*4,7,45-i%3*4,["#7a2430","#2d5a4a","#8a6a2c"][i%3]);R(215,90,135,6,"#2a1c14");
+  R(70,185,220,16,"#7a4f30");R(85,200,12,60,"#5a3822");R(265,200,12,60,"#5a3822");R(100,160,6,25,"#222");O(103,156,10,"#ffd36b");
+  if(flyAt){const k=Math.min(1,(t-flyAt)/70);R(360-k*200,60+k*112-Math.sin(k*3.14)*60,50,14,"#c9a45a");T("3:07",385-k*200,71+k*112-Math.sin(k*3.14)*60,"#500",10)}},
+ haveli(){const dim=t%260>245;R(0,0,360,300,dim?"#0c0a12":"#2a2030");R(0,220,360,80,"#3a2a26");
+  R(140,60,80,160,"#160e10");R(150,70,27,70,"#2b1712");R(183,70,27,70,"#2b1712");R(30,50,60,80,"#10182c");
+  if(t%520>440){O(60,85,11,"#000");R(47,95,26,35,"#000")}
+  R(265,50,60,75,"#8a6a2c");R(270,55,50,65,"#cdbfa8");O(295,78,11,"#4a3038");R(281,90,28,30,"#4a3038");
+  R(240,205,60,8,"#5a3822");R(262,185,16,20,"#cfe0e4");R(264,194,12,9,"#eee6d0");
+  for(let i=0;i<5;i++)O(70+i*24,265-(i%2)*10,5,"#7fa8b855")},
+ court(){R(0,0,360,300,"#6b4a34");R(0,225,360,75,"#4a3222");for(let x=30;x<360;x+=90)R(x,20,16,110,"#e3d6bd");
+  R(120,95,120,75,"#3a2315");T("सत्यमेव जयते",180,40,"#f4d98a",15);T("न्यायालय",180,145,"#f4d98a",16);
+  const a=gavel>t?Math.sin((gavel-t)/4):0;c.save();c.translate(228,102);c.rotate(-.3-Math.abs(a));R(0,-4,26,6,"#caa06a");R(20,-11,11,20,"#8a5a34");c.restore();
+  R(20,225,100,30,"#7a4f30");R(240,225,100,30,"#7a4f30")},
+ board(){R(0,0,360,300,"#9a7248");R(8,8,344,284,"#b58a5c");c.strokeStyle="#b01e2e";c.lineWidth=2;
+  links.forEach(([a,n,at],i)=>{const k=Math.min(1,(t-at)/30),y=45+i*90;c.beginPath();c.moveTo(105,y+25);c.lineTo(105+150*k,y+25);c.stroke();
+   R(15,y,100,50,"#f3ead6");T(a,65,y+30,"#222",11);if(k==1){R(245,y,100,50,"#f7d774");T(n,295,y+30,"#222",11)}O(105,y+25,4,"#b01e2e")})}
+};
+let talking="";
+let lastF=0;
+function draw(now){
+ if(now-lastF<15){requestAnimationFrame(draw);return}lastF=now||0;
+ t++;bg[scene]();if(t%4==0)typeStep();
+ if(scene!="board")actors.forEach(([n,x,y])=>{person(n,x,y,2.1,false,talking==n);T(n,x,y+58)});
+ for(const s of spots){c.strokeStyle="#ffe08a";c.lineWidth=2;c.beginPath();c.arc(s.x,s.y,17+Math.sin(t/8)*4,0,7);c.stroke();T("🔍",s.x,s.y+5,"#fff",15)}
+ if(me){const dx=me.tx-me.x,dy=me.ty-me.y,d=Math.hypot(dx,dy);
+  if(d>2){me.x+=dx/d*1.1;me.y+=dy/d*1.1}else if(me.done){const f=me.done;me.done=null;f()}
+  person("Vidhi",me.x,me.y,me.s,d>2,talking=="Vidhi");if(scene!="map")T("Vidhi",me.x,me.y+22*me.s+12)}
+ if(scene!="file"&&scene!="board"){const g=c.createRadialGradient(180,130,60,180,150,250);g.addColorStop(0,"#ffb34712");g.addColorStop(1,"#000a");c.fillStyle=g;c.fillRect(0,0,360,300)}
+ if(scene=="haveli"){tape(288);c.strokeStyle="#9bc0e044";c.lineWidth=1;for(let i=0;i<40;i++){const x=i*47%360,y=(i*83+t*7)%300;c.beginPath();c.moveTo(x,y);c.lineTo(x-3,y+11);c.stroke()}
+  if(t%420<6){R(0,0,360,300,"#dde8ff77");if(t%420==1)tone(55,1.2,"sawtooth",.12)}}
+ if(zoom){E(285,62,54,54,"#e8c56a");c.save();c.beginPath();c.arc(285,62,50,0,7);c.clip();R(235,12,100,100,"#2b2430");
+  if(zoom=="dhaaga"){R(270,20,30,90,"#4a2b20");L("M240 40Q285 55 285 75","#fff6d8",3);E(285,80,10,10,"#c9a24b")}
+  if(zoom=="glass"){F("M260 25H310L302 100H268Z","#cfe0e433");F("M265 70H305L302 98H268Z","#eee6d0");for(let i=0;i<14;i++)E(270+i*11%32,86+i%3*4,2,2,"#fff")}
+  if(zoom=="pair"){E(285,75,17,27,"#9fc8d8");for(let i=0;i<5;i++)E(268+i*8.5,38+Math.abs(i-2)*3,5,6,"#9fc8d8")}
+  if(zoom=="photo"){E(285,55,22,25,"#2a1a20");E(285,60,16,19,"#d9a57c");E(279,57,2,3,"#111");E(291,57,2,3,"#111");L("M278 69q7 6 14 0","#7a2c3a",2);T("2014",285,102)}
+  if(zoom=="kharonch")for(let i=0;i<4;i++)L(`M${260+i*14} 25q-8 35 4 75`,"#e8d8a8",3);
+  c.restore();T("🔍 Close-up",285,130)}
+ // living details in each place
+ if(scene=="study"){const g=c.createRadialGradient(62,85,5,62,85,130);g.addColorStop(0,"#9fc0ff22");g.addColorStop(1,"#0000");c.fillStyle=g;c.fillRect(0,0,360,300)}
+ if(scene=="kitchen")for(let i=0;i<5;i++){const k=(t+i*30)%150;E(80+Math.sin(k/15+i)*8,135-k*.8,4+k/18,4+k/18,`rgba(220,220,220,${.2-k/750})`)}
+ if(scene=="angan")for(let i=0;i<6;i++){const k=(t*.6+i*61)%330;E((i*67+Math.sin(k/25)*25+360)%360,k-15,5,2.5,"#b98a3c")}
+ if(scene=="upper"){const x=180+Math.sin(t/45)*35;L(`M180 0L${x} 34`,"#111",1.5);E(x,38,5,6,"#ffd36b");E(x,38,40,40,"#ffd36b14")}
+ if(["study","upper","office","court"].includes(scene))for(let i=0;i<18;i++)E((i*83+t*.15)%360,(i*47+Math.sin(t/60+i)*12+300)%300,1,1,"#fff4")
+ if(fx){const a=t-fx.at;if(a>150)fx=null;else for(let i=0;i<3;i++){const k=(a+i*35)%105,o=1-k/105;
+  if(fx.icon=="👃")L(`M${120+i*55} ${230-k}q12 -12 0 -24t0 -24`,`rgba(200,200,190,${o})`,3);
+  else{c.strokeStyle=fx.icon=="✋"?`rgba(130,200,230,${o})`:`rgba(255,220,130,${o})`;c.lineWidth=2;c.beginPath();c.ellipse(180,fx.icon=="✋"?255:110,10+k,fx.icon=="✋"?(10+k)/3:10+k,0,0,7);c.stroke()}}
+  if(fx)T(fx.icon,180,40,"#fff",28)}
+ if(t-cut<90){const k=Math.max(0,(t-cut-45)/45),w=180*(1-k*k);R(0,0,w,300,"#09070c");R(360-w,0,w,300,"#09070c");
+  if(k<.5){T("📍 "+cutName,180,148,"#e8c56a",15);L(`M${180-(t-cut)*2} 162H${180+(t-cut)*2}`,"#a5202e",2)}}
+ if(stamp>t){const k=Math.max(1,(stamp-t-55)/5);c.save();c.translate(180,60);c.rotate(-.15);c.scale(k,k);T("OBJECTION!",0,0,"#ff5263",34);c.restore()}
+ requestAnimationFrame(draw);
 }
-$("cv").onpointerdown=e=>{move(e);if(mode!="memory"||g.wait)return;
- const r=$("cv").getBoundingClientRect(),x=(e.clientX-r.left)*360/r.width,y=(e.clientY-r.top)*300/r.height;
- const q=g.cards.find((q,i)=>x>=cx(i)&&x<=cx(i)+72&&y>=cy(i)&&y<=cy(i)+100);
- if(!q||q.up)return;q.up=true;g.open.push(q);
- if(g.open.length<2)return;
- if(g.open[0].e==q.e){g.n++;g.open=[];if(g.n==4)g.wait=40}else{g.life--;g.wait=45}};
-const cx=i=>18+i%4*84,cy=i=>55+(i>3?115:0);
-$("cv").onpointermove=e=>move(e);
-function move(e){if(mode!="shoot")return;const r=$("cv").getBoundingClientRect();g.x=Math.max(25,Math.min(335,(e.clientX-r.left)*360/r.width))}
-onkeydown=e=>{if(mode=="shoot"){if(e.code=="ArrowLeft")g.x=Math.max(25,g.x-25);if(e.code=="ArrowRight")g.x=Math.min(335,g.x+25)}};
+const mix=a=>a.map(v=>[Math.random(),v]).sort((p,q)=>p[0]-q[0]).map(p=>p[1]);
+let typing=null;
+function panel(who,text,opts){
+ $("who").textContent=who;$("txt").textContent="";$("btns").innerHTML="";
+ $("say").scrollTop=0;typing={who,a:Array.from(text),i:0,opts};talking=who;
+}
+function typeStep(all){
+ const y=typing;if(!y)return;y.i=all?y.a.length:y.i+1;$("txt").textContent=y.a.slice(0,y.i).join("");
+ if(y.i<y.a.length)return;typing=null;talking="";
+ y.opts.forEach(([l,f])=>{const b=document.createElement("button");b.textContent=l;b.onclick=f;$("btns").append(b)});
+}
+$("txt").onclick=()=>typeStep(true);
+let au,lines=[],born=0,stamp=0;
+function tone(f,d,type="sine",v=.08){try{au=au||new AudioContext();au.resume();const o=au.createOscillator(),g=au.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,au.currentTime);g.gain.exponentialRampToValueAtTime(.001,au.currentTime+d);o.connect(g);g.connect(au.destination);o.start();o.stop(au.currentTime+d)}catch(e){}}
+function paper(list,btn){scene="file";actors=[];me=null;lines=list;born=t;return new Promise(r=>panel("","📄 File khul rahi hai…",[[btn,r]]))}
+const object=()=>{stamp=t+70;tone(110,.5,"square")};
+async function sense(icon,label,found){await new Promise(r=>panel("Vidhi","Aankhen band. Dhyan do…",[[icon+" "+label,r]]));
+ if(icon=="👂")[0,900,1800].forEach(d=>setTimeout(()=>tone(900,.06,"square"),d));else tone(180,.8);
+ fx={icon,at:t};await say("Vidhi",found)}
+const say=(w,s)=>new Promise(r=>panel(w,s,[["Aage ➡️",r]]));
+const hearts=()=>$("hp").textContent="⚖️ Bharosa "+"●".repeat(trust)+"○".repeat(3-trust);
+function ask(w,q,opts){return new Promise(r=>{const show=note=>panel(w,note+q,mix(opts.map((o,i)=>[o,()=>{
+ if(!i)return r();slips++;trust=trust>1?trust-1:3;hearts();show("❌ Phir socho.\n")}])));show("")})}
+function go(to,label){zoom="";return new Promise(r=>{
+ const from=me&&me.at||"office";scene="map";actors=[];spots=[];$("ch").textContent=label;panel("","🚶‍♀️ Vidhi "+PL[to][2]+" ja rahi hai…",[]);
+ me={x:PL[from][0],y:PL[from][1]+17,tx:PL[to][0],ty:PL[to][1]+17,s:1.2,at:to,done(){cut=t;cutName=PL[to][2];scene=to;me={x:40,y:225,tx:80,ty:225,s:2.1,at:to};r()}};
+})}
+function find(x,y){return new Promise(r=>{spots=[{x,y}];panel("","🔍 Chamakte nishaan ko tap karo.",[]);
+ $("cv").onpointerdown=e=>{const b=$("cv").getBoundingClientRect();if(Math.hypot((e.clientX-b.left)*360/b.width-x,(e.clientY-b.top)*300/b.height-y)>45)return;
+  $("cv").onpointerdown=null;spots=[];me.tx=Math.max(30,x-35);me.done=r}})}
+async function link(clue,meaning,wrong){await ask("Vidhi","“"+clue+"” se kya pata chalta hai?",[meaning[1],...wrong]);links.push([clue,meaning[0],t]);await say("Vidhi","🧵 Kadi jud gayi.")}
 
-function hud(goal){c.fillStyle="#241a3a";c.font="bold 18px sans-serif";c.textAlign="left";c.textBaseline="top";
- c.fillText("❤️".repeat(Math.max(0,g.life)),10,10);c.fillText(g.n+"/"+goal,310,10)}
-
-function memory(){
- box(0,0,360,300,"#4a3275");
- g.cards.forEach((q,i)=>{box(cx(i),cy(i),72,100,q.up?"#fff6e8":"#ffcf4a");c.fillStyle="#241a3a";emo(q.up?q.e:"?",cx(i)+36,cy(i)+52,36)});
- hud(4);
- if(g.wait&&--g.wait==0){
-  if(g.n==4)result(true,0);else if(g.life<=0)result(false,0);
-  else{g.open.forEach(q=>q.up=false);g.open=[]}}
+async function start(){
+ trust=3;slips=0;zoom="";links=[];flyAt=0;hearts();me=null;scene="office";$("ch").textContent="1. Nayi file";
+ $("ch").textContent="Prologue";
+ await paper(["VIDHI KI KAHANI","Patna High Court.","Nayi vakeel. Chashma, kaala coat.","Din bhar: photocopy, index, file.","Bahas? Hamesha koi aur karta.","Par wo har panna padhti thi.","Aur ek raat… ek file aayi."],"Kahani shuru karo ▶");
+ scene="office";me={x:70,y:225,tx:70,ty:225,s:2.1,at:"office"};$("ch").textContent="1. Nayi file";
+ actors=[["Munshi ji",320,225],["Sinha Sir",215,150]];me={x:70,y:225,tx:70,ty:225,s:2.1,at:"office"};
+ await say("Vidhi","Raat ke 9 baje. Phir wahi photocopy aur index…");
+ flyAt=t;await say("Munshi ji","Vidhi ji! Naya file. Haveli wala qatl. Aur chai thandi ho rahi hai. ☕");
+ await say("Sinha Sir","Devendra Babu band study mein mare mile. Ghadi 3:07 par ruki thi. Ilzaam: patni Meera.");
+ await say("Sinha Sir","Is baar sirf file mat lagana. Is baar bahas tum karogi.");
+ flyAt=0;
+ await paper(["CASE FILE No. 307","Marne wale: Devendra Babu","Jagah: Purani haveli, Patna","Waqt: Raat 3:07","Kamra: andar se band","Ilzaam: Patni Meera par","Beti Anjali: 2014 se gayab"],"File band karo, Meera se milo");
+ scene="office";actors=[["Meera",260,215]];me={x:80,y:225,tx:80,ty:225,s:2.1,at:"office"};tone(220,.6);
+ await say("Meera","(rote hue) Vidhi ji… sab kehte hain maine maara. Aap to mera yakeen karengi na?");
+ await ask("Vidhi","Meera kaanp rahi hai. Pehla jawab?",["“Pehle mujhe sab sach batayiye. Main sun rahi hoon.”","“Chinta mat kijiye, jeet pakki hai.”","“Aap doshi lagti hain.”"]);
+ await say("Meera","Us raat maine unhe doodh diya tha… bas itna. Baaki yaad karne se darr lagta hai.");
+ await go("haveli","2. Crime scene");actors=[["Inspector Yadav",325,215]];
+ await say("Inspector Yadav","Darwaza andar se band tha, Madam. Case seedha hai.");
+ await sense("👂","Dhyan se suno","Tik… tik… tik. Saari ghadiyan band hain. Phir ye awaaz kahan se?");
+ await sense("👃","Saans lekar dekho","Jalne ki halki boo… upar ke band kamre se.");
+ await sense("✋","Farsh chhuo","Farsh geela aur thanda hai. Koi baarish mein se andar aaya tha.");
+ view("study","Crime scene: Study");await say("Inspector Yadav","Yahin laash mili thi. Ghadi 3:07 par band.");await find(180,135);zoom="dhaaga";await ask("Vidhi","Kundi se ek dhaaga jharokhe tak jaata hai. Matlab?",["Kundi bahar se giraayi ja sakti thi","Darwaza hamesha se toota tha","Qatil andar hi reh gaya"]);
+ view("kitchen","Crime scene: Rasoi");await find(270,195);zoom="glass";await ask("Vidhi","Glass ke neeche neeche safed powder jama hai. Ab kya?",["Seal karke forensic lab bhejna","Glass dho kar rakhna","Chakh kar dekhna"]);
+ view("angan","Crime scene: Aangan");await find(115,260);zoom="pair";await ask("Vidhi","Geele, nange, chhote pairon ke nishaan. Kiske ho sakte hain?",["Nange pair rehne wali naukrani Kamla","Joote wale bhateeje Raghav","Chappal wali Meera"]);
+ await say("Vidhi","Peechhe… khidki mein koi khada tha?\nAb wahan koi nahi.");
+ await go("office","3. Saboot ki deewar");scene="board";
+ await link("Dhaaga",["Bahar se band","Band kamra bahar se bhi banaya ja sakta hai"],["Devendra ne khud jaan di","Chor chhat se aaya"]);
+ await link("Doodh",["Behoshi","Pehle neend di gayi, maut baad mein"],["Maut sirf doodh se hui","Rasoi mein chori hui"]);
+ await link("Pair",["Koi teesra","Us raat koi aur bhi study tak gaya tha"],["Meera ka jurm sabit ho gaya","Baarish nahi hui thi"]);
+ await go("court","4. Pehli peshi");actors=[["Judge",180,80],["APP Tripathi",310,205]];
+ object();gavel=t+40;await say("Judge","Order. Zamanat par sunwai. APP, boliye.");
+ object();await say("APP Tripathi","Objection! My Lord, neend ki dawa ki parchi Meera ke naam hai!");
+ await ask("Vidhi","Aapka jawab, Counsel?",["Dawa dena aur saans rokna alag kaam hain","Parchi zaroor jaali hogi","Meri client achhe ghar ki hain"]);
+ gavel=t+40;await say("Judge","Point mein dum hai. Agli tareekh tak aur saboot laiye.");
+ await go("haveli","5. Band kamra");actors=[["Kamla",320,215]];
+ await say("Kamla","Upar wala kamra mat kholiye, didi. 12 saal se band hai.");
+ view("upper","Crime scene: Band kamra");await find(295,88);zoom="photo";await ask("Vidhi","Photo: “Anjali, 2014”. Gayab hai, par photo par haar nahi. Kyun?",["Ghar mein kisi ne uski maut maani hi nahi","Photo kal hi li gayi","Haar mehenga hai"]);
+ zoom="";await find(180,105);zoom="kharonch";await ask("Vidhi","Darwaze par kharonch ANDAR se hai. Matlab?",["Koi andar band tha","Chor bahar se ghusa","Deemak lagi hai"]);
+ await ask("📕 Tijori","Diary ka taala. “Jis saal ghar khaali hua.”",["2014","1998","2023"]);
+ await say("📕 Devendra ki diary","“Shaadi rokne ko Anjali ko kamre mein band kiya. 3:07 par aag lagi. Maine darwaza nahi khola.”");
+ await say("Vidhi","Farsh ke neeche ek khat. Us par taazi haldi ke nishaan… Meera ne ise pichhle hafte padha hai.");
+ await go("court","6. Antim bahas");actors=[["Judge",180,80],["APP Tripathi",310,205],["Meera",45,120]];
+ gavel=t+40;await say("Meera","(khadi hokar) Anjali meri beti thi! 12 saal mujhe jhooth bataya gaya!");
+ object();await say("APP Tripathi","Dekha My Lord? Badle ki wajah saamne hai!");
+ await say("Vidhi","(chashma theek karte hue) My Lord, wajah hona qatl karna nahi hota.");
+ await say("Judge","Counsel, aapke hisaab se us raat hua kya?");
+ verdict();
 }
-
-function shoot(){
- box(0,0,360,300,"#1b1640");
- for(let i=0;i<30;i++)box(i*97%360,(i*53+t)%300,2,2,"#fff");
- g.f++;
- if(g.f%14==0)g.items.push({x:g.x,y:215,b:1});
- if(g.f%55==1)g.items.push({x:35+Math.random()*290,y:-15,e:["😤","📚","⏰","😴","📵"][Math.random()*5|0]});
- for(const o of g.items){
-  if(o.b){o.y-=7;emo("💖",o.x,o.y,16);
-   for(const q of g.items)if(q.e&&!q.dead&&!o.dead&&Math.hypot(q.x-o.x,q.y-o.y)<25){q.dead=o.dead=1;g.n++}}
-  else if(!o.dead){o.y+=1.2;emo(o.e,o.x,o.y,32);if(o.y>270){o.dead=1;g.life--}}}
- g.items=g.items.filter(o=>!o.dead&&o.y>-30);
- vidhi(g.x,250,.34,"laugh");c.save();hud(10);c.restore();
- c.fillStyle="#fff";c.textAlign="center";c.fillText("Score "+g.n,180,10);
- if(g.n>=10)result(true,1);else if(g.life<=0)result(false,1);
+function verdict(){
+ const end=(title,text)=>{gavel=t+60;panel("📜 "+title,text,[["🎁 Aakhri file kholo",birthday],["⚖️ Doosra faisla aazmao",verdict],["🔁 Shuru se",start]])};
+ panel("Vidhi","Apni theory chuno.",mix([
+  ["Meera akeli qatil hai",()=>end("Reality: Adhoora sach","Meera ko saza. Jaate hue boli: “Maine sirf sulaya tha. Saans kisne roki, poochha aapne?”")],
+  ["Raghav ne karz ke liye maara",()=>end("Reality: Doosri raat","Saboot nahi tha, Raghav chhoot gaya. Agli raat 3:07 par haveli ki saari ghadiyan phir ruk gayi.")],
+  ["Kamla ne akele maara",()=>end("Reality: Aasaan iqbaal","Kamla boli “humne kiya”. Sabne ‘maine’ suna. Police ke saamne diya kabool-nama saboot bhi nahi banta.")],
+  ["Meera ne sulaya, Kamla ne saans roki",()=>panel("Vidhi","Sach yahi hai. Par Meera aapki client hai. Ab?",mix([
+   ["🤐 Pehle Meera se akele baat",()=>end("Sach ki subah","Vakeel apni client ka raaz khud nahi kholti. Tumne salah di, Meera ne khud sach bataya. Us raat pehli baar ghadi 3:08 par pahunchi."+done())],
+   ["📢 Seedha adalat mein bol do",()=>end("Jeet ya bharosa?","Sach saamne aaya, par client ka bharosa toot gaya. Vakalat mein ye raasta mana hai.")]]))]
+ ]));
 }
-
-// [sawaal, option1, option2, dil wala message, saza, birthday wish]
-const E=[
- // Memory jeeta
- ["Jhukega nahi saala! Saare jode mil gaye. Sawaal: dost ka 2 baje 'sun na' aaye toh?",
-  "Bol, kya hua? 👀","Kal baat karein… jk bol 😴",
-  "Dekh raha hai Binod? Ye wahi hai jo 'main hoon na' bolti nahi, nibhaati hai. Miss Support, aaj thoda support humse bhi le lo. 🤍",
-  "Saza: aaj tumhara har nakhra approve. How's the josh?",
-  "Aura +10000. Jitna saath tum deti ho, utna tumhe bhi mile. ✨"],
- // Memory haara
- ["Moye moye ho gaya! Cards jeet gaye. Sawaal: apna mood off ho toh?",
-  "All is well bol deti hoon 🙂","Kisi apne ko bata deti hoon 📞",
-  "Game haar gayi, koi scene nahi. Jo sabko uthne mein help karti hai, uske liye bhi ek haath hamesha ready hai. Bas 'aayein?' mat bolna. 🫶",
-  "Saza: agli baar mood off ho toh 'I'm fine' bolna mana hai.",
-  "Is saal tension ka moye moye ho, aur tumhari sirf pawri. 🥳"],
- // Shooter jeeta
- ["Chin tapak dam dam! Saari tension udd gayi. Sawaal: tumhari superpower kya hai?",
-  "Dhyan se sunna 👂","Sahi time pe meme bhejna 📲",
-  "Log Google se jawab maangte hain, par sukoon wahan milta hai jahan koi bina judge kiye sun le. Wo tum ho. Ye bik nahi sakta, gormint bhi nahi. 🤍",
-  "Saza: ek din sirf apne liye. Ye Baburao ka style hai!",
-  "So beautiful, so elegant, aur dil se ekdum solid. Just looking like a wow. 💅"],
- // Shooter haara
- ["Arre re re! Tension nikal gayi aage. Control, Vidhi, control! Sawaal: ab kya chahiye?",
-  "Chai aur gossip ☕","Lambi wali neend 😴",
-  "Rasode mein koi bhi ho, mushkil mein yaad Miss Support hi aati hai. Par tumhari battery bhi charge honi chahiye. Aaj tum bas enjoy karo. 🔋🤍",
-  "Saza: chai, cake aur aaram. Teeno compulsory.",
-  "Picture abhi baaki hai, aur is saal ka climax ekdum happy wala ho. 🎬"]];
-let end=0;
-function result(win,k){
- end=k*2+(win?0:1);const q=E[end];mode="court";
- say("Judge",q[0],win?"laugh":"sad",[[q[1],heart],[q[2],heart]]);
-}
-const heart=()=>say("Judge",E[end][3],"sad",[["Aage… 🥺",heart2]]);
-const heart2=()=>say("Vidhi",["Itni izzat? Main toh ro dungi. 🥹","Ye emotional damage allowed hai kya? 🥹","Bas kar pagle, rulayega kya? 🥹","Aankh mein kuch chala gaya… feelings. 🥹"][end],"cry",[["Saza sunao ⚖️",saza]]);
-const saza=()=>say("Judge",E[end][4],"shock",[["🎂 Saza kabool",bday]]);
-function bday(){
- say("Vidhi","Happy Birthday, Vidhi! 🎉 "+E[end][5],"cry",[["🔁 Dusri ending dhundo",start]]);
- mode="bday";bits=Array.from({length:70},(_,i)=>({x:Math.random()*360,y:Math.random()*300,s:1+Math.random()*2,c:["#ffcf4a","#ff6f7d","#5fe0c5","#fff"][i%4]}));
-}
-function party(){
- box(0,0,360,300,"#35265a");
- for(const p of bits){p.y=(p.y+p.s)%300;box(p.x,p.y,5,8,p.c)}
- c.fillStyle="#ffcf4a";c.font="bold 26px sans-serif";c.textAlign="center";c.textBaseline="middle";c.fillText("HAPPY BIRTHDAY VIDHI",180,30,340);
- vidhi(180,125,.8,"cry");
- box(105,232,150,50,"#ff9fb0");box(105,232,150,12,"#fff6e8");
- for(let x=130;x<=230;x+=50){box(x-3,212,6,20,"#5fe0c5");oval(x,205+Math.sin(t/5+x)*2,5,8,"#ffcf4a")}
-}
-
-let last=0;
-function loop(now){
- requestAnimationFrame(loop);
- if(now-last<15)return;last=now;t++;
- ({court,memory,shoot,bday:party})[mode]();
-}
-start();requestAnimationFrame(loop);
+const done=()=>"\n\n🏅 "+(slips?slips<3?"Tez Junior":"Mehnati Junior":"Senior Counsel")+" · "+slips+" galti\n\nSinha Sir: “Ab file tum lagaogi nahi, tumhare naam se lagegi.”\n\nAdv. Vidhi ke liye. 🤍";
+start();requestAnimationFrame(draw);
 </script>
 </body>
 </html>
